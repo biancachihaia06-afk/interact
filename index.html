@@ -1,0 +1,99 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <style> 
+    body { margin: 0; font-family: sans-serif; overflow: hidden; background-color: #000; } 
+    
+    /* Stilul pentru panoul de control */
+    #controls {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(5px);
+        padding: 15px;
+        border-radius: 8px;
+        color: white;
+        z-index: 100;
+        border: 1px solid #444;
+        width: 220px;
+    }
+    
+    .control-group { margin-bottom: 15px; }
+    label { display: block; font-size: 12px; margin-bottom: 5px; color: #ddd; font-weight: bold; }
+    input[type=range] { width: 100%; cursor: pointer; accent-color: #ba55d3; }
+    .value-display { float: right; color: #ba55d3; }
+  </style>
+  
+  <script src="//unpkg.com/3d-force-graph"></script>
+  <script src="//unpkg.com/d3-force"></script>
+</head>
+
+<body>
+  <div id="controls">
+    <h3 style="margin-top:0; color: #ba55d3;">Control Fizică</h3>
+    
+    <div class="control-group">
+      <label>Distanță Link <span id="val-dist" class="value-display">40</span></label>
+      <input type="range" id="linkDistance" min="0" max="200" value="40">
+    </div>
+
+    <div class="control-group">
+      <label>Forță Respingere <span id="val-charge" class="value-display">-20</span></label>
+      <input type="range" id="chargeForce" min="-100" max="0" value="-20">
+    </div>
+    
+    <div style="font-size: 11px; color: #aaa; margin-top: 10px; line-height: 1.4;">
+        Trage de slidere pentru a apropia sau depărta cluburile.
+    </div>
+  </div>
+
+  <div id="3d-graph"></div>
+
+  <script>
+    // 1. DATELE (Generate de Python)
+    const gData = {"nodes": [{"id": "Interact Club Arad", "group": "1"}, {"id": "Interact  Club Arad Cetate", "group": "1"}, {"id": "Interact Club Buzias", "group": "1"}, {"id": "Interact Club Caransebes", "group": "1"}, {"id": "Interact Club Curtici", "group": "1"}, {"id": "Interact Club Drobeta", "group": "1"}, {"id": "Interact Club Deva", "group": "1"}, {"id": "Interact Club Hunedoara", "group": "1"}, {"id": "Interact Club Hateg", "group": "1"}, {"id": "Interact Club Jimbolia", "group": "1"}, {"id": "Interact Club Marghita", "group": "1"}, {"id": "Interact Club Oradea", "group": "1"}, {"id": "Interact Club Oradea Art Nouveau", "group": "1"}, {"id": "Interact Club Petrosani", "group": "1"}, {"id": "Interact Club Resita", "group": "1"}, {"id": "Interact Club Satu Mare", "group": "1"}, {"id": "Interact Club Satu Mare Samus", "group": "1"}, {"id": "Interact Club Timisoara", "group": "1"}, {"id": "Interact Club Timisoara Cetate", "group": "1"}, {"id": "Interact Club Timisoara Cosmopolitan", "group": "1"}, {"id": "Interact Club Timisoara Opera", "group": "1"}, {"id": "Interact Club Timisoara Ripensis", "group": "1"}, {"id": "Interact Club T\u00e2rgu-Jiu", "group": "2A"}, {"id": "Interact Club T\u00e2rgovi?te", "group": "2A"}, {"id": "Interact Club Slatina", "group": "2A"}, {"id": "Interact Club R\u00e2mnicu V\u00e2lcea Cozia", "group": "2A"}, {"id": "Interact Club R\u00e2mnicu V\u00e2lcea", "group": "2A"}, {"id": "Interact Club Pite?ti Leaders", "group": "2A"}, {"id": "Interact Club Pite?ti", "group": "2A"}, {"id": "Interact Club Giurgiu Danubius", "group": "2A"}, {"id": "Interact Club Craiova", "group": "2A"}, {"id": "Interact Club Alexandria", "group": "2A"}, {"id": "Interact Club Bucure?ti Unity", "group": "2B"}, {"id": "Interact Club Bucure?ti Triumph", "group": "2B"}, {"id": "Interact Club Sf. Sava Curtea Veche", "group": "2B"}, {"id": "Interact Club Bucure?ti Pipera", "group": "2B"}, {"id": "Interact Club Bucure?ti Octo", "group": "2B"}, {"id": "Interact Club Bucure?ti Nord Ion Creang\u00e3", "group": "2B"}, {"id": "Interact Club Bucure?ti Nord", "group": "2B"}, {"id": "Interact Club Bucure?ti Mihai Viteazul Curtea Veche", "group": "2B"}, {"id": "Interact Club Bucure?ti Levant", "group": "2B"}, {"id": "Interact Club Bucure?ti Heritage", "group": "2B"}, {"id": "Interact Bucure?ti Goethe Curtea Veche", "group": "2B"}, {"id": "Interact Club Bucure?ti Central", "group": "2B"}, {"id": "Interact Club Bucure?ti Atheneum", "group": "2B"}, {"id": "Interact Club Bucure?ti Ad Astra", "group": "2B"}, {"id": "Interact Club Bucure?ti", "group": "2B"}, {"id": "Interact Club Vi?eu de Sus", "group": "3"}, {"id": "Interact Club Turda Potaissa", "group": "3"}, {"id": "Interact Club T\u00e2rgu Mure? Rena?terea", "group": "3"}, {"id": "Interact Club T\u00e2rgu Mure? Teka", "group": "3"}, {"id": "Interact Club T\u00e2rgu Mure? Maris", "group": "3"}, {"id": "Interact Club T\u00e2rgu Mure?", "group": "3"}, {"id": "Interact Club T\u00e2rgu L\u00e3pu?", "group": "3"}, {"id": "Interact Club Sighi?oara", "group": "3"}, {"id": "Interact Club Sighetu Marma?iei", "group": "3"}, {"id": "Interact Club Sibiu Cibinium", "group": "3"}, {"id": "Interact Club Sibiu", "group": "3"}, {"id": "Interact Club Sebe?", "group": "3"}, {"id": "Interact\u00a0 Club Odorhei", "group": "3"}, {"id": "Interact Club Media?", "group": "3"}, {"id": "Interact Club Gherla", "group": "3"}, {"id": "Interact Club Dej", "group": "3"}, {"id": "Interact Club Cugir", "group": "3"}, {"id": "Interact Club Cluj-Napoca Visio", "group": "3"}, {"id": "Interact Club Cluj-Napoca Transilvania", "group": "3"}, {"id": "Interact Club Cluj-Napoca Samvs", "group": "3"}, {"id": "Interact Club Cluj-Napoca Cet\u00e3?uie", "group": "3"}, {"id": "Interact Club Cluj-Napoca", "group": "3"}, {"id": "Interact Club Kronstadt", "group": "3"}, {"id": "Interact Club Bra?ov", "group": "3"}, {"id": "Interact Club Blaj", "group": "3"}, {"id": "Interact Club Bistri?a Nosa", "group": "3"}, {"id": "Interact Club Baia Mare Colegiul de Arte", "group": "3"}, {"id": "Interact Club Baia Mare Abstract", "group": "3"}, {"id": "Interact Club Baia Mare", "group": "3"}, {"id": "Interact Club Baia Mare Liceul Interna?ional", "group": "3"}, {"id": "Interact Club Alba Iulia", "group": "3"}, {"id": "Interact Club Aiud", "group": "3"}, {"id": "Interact Club Vaslui", "group": "4"}, {"id": "Interact Club Suceava Cetate", "group": "4"}, {"id": "Interact Club Suceava Bucovina", "group": "4"}, {"id": "Interact Club Piatra Neam? Camena", "group": "4"}, {"id": "Interact Club Piatra Neam?", "group": "4"}, {"id": "Interact Club One?ti", "group": "4"}, {"id": "Interact Club Ia?i Junimea", "group": "4"}, {"id": "Interact Club Ia?i Curtea Domneasc\u00e3", "group": "4"}, {"id": "Interact Club Ia?i Copou", "group": "4"}, {"id": "Interact Club Ia?i 2000", "group": "4"}, {"id": "Interact Club Ia?i", "group": "4"}, {"id": "Interact Club F\u00e3lticeni", "group": "4"}, {"id": "Interact Club Chi?in\u00e3u Triumph", "group": "4"}, {"id": "Interact Club Chi?in\u00e3u", "group": "4"}, {"id": "Interact Club Cetatea Neam?ului T\u00e2rgu Neam?", "group": "4"}, {"id": "Interact Club Boto?ani", "group": "4"}, {"id": "Interact Club B\u00e2rlad", "group": "4"}, {"id": "Interact Club Bac\u00e3u", "group": "4"}, {"id": "Interact Club G\u00e3g\u00e3uzia", "group": "4"}, {"id": "Interact Club Slobozia", "group": "5"}, {"id": "Interact Club Ploie?ti Pluvia", "group": "5"}, {"id": "Interact Club Ploie?ti", "group": "5"}, {"id": "Interact Club Mangalia", "group": "5"}, {"id": "Interact Club Gala?i Perseus", "group": "5"}, {"id": "Interact Club Gala?i", "group": "5"}, {"id": "Interact Club Delta Tulcea", "group": "5"}, {"id": "Interact Club Foc?ani Varna", "group": "5"}, {"id": "Interact Club Constan?a Pontus Euxinus", "group": "5"}, {"id": "Interact Club Constan?a Yachting", "group": "5"}, {"id": "Interact Club Constan?a Cetatea Tomis", "group": "5"}, {"id": "Interact Club C\u00e3l\u00e3ra?i", "group": "5"}, {"id": "Interact Club Buz\u00e3u", "group": "5"}, {"id": "Interact Club Br\u00e3ila", "group": "5"}], "links": [{"source": "Interact Club Buzias", "target": "Interact Club Timisoara Cetate", "project": "\u0094jocul cuvintelor\u0094"}, {"source": "Interact Club Oradea", "target": "Interact Club Oradea Art Nouveau", "project": "\u0094ghiozdanOK\u0094"}, {"source": "Interact Club Satu Mare", "target": "Interact Club Satu Mare Samus", "project": "\u0094murder mystery\u0094"}, {"source": "Interact Club Bucure?ti Triumph", "target": "Interact Club Bucure?ti Central", "project": "\u0094Hex Party\u0094"}, {"source": "Interact Club Bucure?ti Triumph", "target": "Interact Club Sf. Sava Curtea Veche", "project": "\u0094Hex Party\u0094"}, {"source": "Interact Club Sf. Sava Curtea Veche", "target": "Interact Club Bucure?ti Central", "project": "\u0094Hex Party\u0094"}, {"source": "Interact Club T\u00e2rgu Mure? Rena?terea", "target": "Interact Club T\u00e2rgu Mure?", "project": "\u0093Christmas Party\u0094"}, {"source": "Interact Club T\u00e2rgu Mure? Rena?terea", "target": "Interact Club T\u00e2rgu Mure?", "project": "\u0093Halloween Party\u0094"}, {"source": "Interact Club T\u00e2rgu Mure? Rena?terea", "target": "Interact Club T\u00e2rgu Mure?", "project": "\u0093Tiki Party\u0094"}, {"source": "Interact Club Cluj-Napoca Visio", "target": "Interact Club Cluj-Napoca Samvs", "project": "\u0093A wish for santa\u0094"}, {"source": "Interact Club Cluj-Napoca Visio", "target": "Interact Club Cluj-Napoca Samvs", "project": "\u0093Carve it out\u0094"}, {"source": "Interact Club Cluj-Napoca Visio", "target": "Interact Club Cluj-Napoca Samvs", "project": "\u0093Final Race\u0094"}, {"source": "Interact Club Cluj-Napoca Visio", "target": "Interact Club Cluj-Napoca", "project": "\u0093Final Race\u0094"}, {"source": "Interact Club Cluj-Napoca Visio", "target": "Interact Club Cluj-Napoca", "project": "\u0093Final Race\u0094"}, {"source": "Interact Club Cluj-Napoca Visio", "target": "Interact Club Cluj-Napoca Transilvania", "project": "\u0093Final Race\u0094"}, {"source": "Interact Club Cluj-Napoca Transilvania", "target": "Interact Club Cluj-Napoca", "project": "\u0093Final Race\u0094"}, {"source": "Interact Club Cluj-Napoca Transilvania", "target": "Interact Club Cluj-Napoca Cet\u00e3?uie", "project": "\u0093Final Race\u0094"}, {"source": "Interact Club Cluj-Napoca Transilvania", "target": "Interact Club Cluj-Napoca Samvs", "project": "\u0093Final Race\u0094"}, {"source": "Interact Club Cluj-Napoca Samvs", "target": "Interact Club Cluj-Napoca", "project": "\u0093Final Race\u0094"}, {"source": "Interact Club Cluj-Napoca", "target": "Interact Club Cluj-Napoca", "project": "\u0093Final Race\u0094"}, {"source": "Interact Club Cluj-Napoca Samvs", "target": "Interact Club Cluj-Napoca Cet\u00e3?uie", "project": "\u0093Final Race\u0094"}, {"source": "Interact Club Cluj-Napoca Cet\u00e3?uie", "target": "Interact Club Cluj-Napoca", "project": "\u0093City Quest x Murder Mystery\u0094"}, {"source": "Interact Club Cluj-Napoca Visio", "target": "Interact Club Cluj-Napoca Samvs", "project": "\u0093Conferin?a Districtual\u00e3 de Toamn\u00e3\u0094"}, {"source": "Interact Club Cluj-Napoca Visio", "target": "Interact Club Cluj-Napoca", "project": "\u0093Conferin?a Districtual\u00e3 de Toamn\u00e3\u0094"}, {"source": "Interact Club Cluj-Napoca Visio", "target": "Interact Club Cluj-Napoca", "project": "\u0093Conferin?a Districtual\u00e3 de Toamn\u00e3\u0094"}, {"source": "Interact Club Cluj-Napoca Visio", "target": "Interact Club Cluj-Napoca Transilvania", "project": "\u0093Conferin?a Districtual\u00e3 de Toamn\u00e3\u0094"}, {"source": "Interact Club Cluj-Napoca Transilvania", "target": "Interact Club Cluj-Napoca", "project": "\u0093Conferin?a Districtual\u00e3 de Toamn\u00e3\u0094"}, {"source": "Interact Club Cluj-Napoca Transilvania", "target": "Interact Club Cluj-Napoca Cet\u00e3?uie", "project": "\u0093Conferin?a Districtual\u00e3 de Toamn\u00e3\u0094"}, {"source": "Interact Club Cluj-Napoca Transilvania", "target": "Interact Club Cluj-Napoca Samvs", "project": "\u0093Conferin?a Districtual\u00e3 de Toamn\u00e3\u0094"}, {"source": "Interact Club Cluj-Napoca Samvs", "target": "Interact Club Cluj-Napoca", "project": "\u0093Conferin?a Districtual\u00e3 de Toamn\u00e3\u0094"}, {"source": "Interact Club Cluj-Napoca", "target": "Interact Club Cluj-Napoca", "project": "\u0093Conferin?a Districtual\u00e3 de Toamn\u00e3\u0094"}, {"source": "Interact Club Cluj-Napoca Samvs", "target": "Interact Club Cluj-Napoca Cet\u00e3?uie", "project": "\u0093Conferin?a Districtual\u00e3 de Toamn\u00e3\u0094"}, {"source": "Interact Club Suceava Cetate", "target": "Interact Club Suceava Bucovina", "project": "\u0093Party Caritabil\u0094"}, {"source": "Interact Club Piatra Neam? Camena", "target": "Interact Club Cetatea Neam?ului T\u00e2rgu Neam?", "project": "\u0093Tab\u00e3r\u00e3 RYLA\u0094"}]};
+
+    // 2. INITIALIZARE GRAFIC
+    const Graph = ForceGraph3D()
+      (document.getElementById('3d-graph'))
+        .graphData(gData)
+        .nodeLabel('id')
+        .nodeAutoColorBy('group')
+        .linkWidth(1)
+        .linkOpacity(0.6)
+        .linkLabel(link => `Proiect: ${link.project}`);
+
+    // 3. LOGICA PENTRU SLIDERE (Control Forțe)
+    
+    // Funcție pentru actualizarea distanței dintre noduri
+    const updateLinkDistance = (val) => {
+        document.getElementById('val-dist').innerText = val;
+        // Accesăm motorul de fizică d3 și modificăm distanța ideală a arcurilor
+        Graph.d3Force('link').distance(parseInt(val));
+        
+        // "Reîncălzim" simularea ca să se miște vizual
+        Graph.numDimensions(3); 
+    };
+
+    // Funcție pentru forța de respingere (Charge)
+    const updateCharge = (val) => {
+        document.getElementById('val-charge').innerText = val;
+        Graph.d3Force('charge').strength(parseInt(val));
+        Graph.numDimensions(3);
+    };
+
+    // Ascultăm modificările sliderelor
+    document.getElementById('linkDistance').addEventListener('input', (e) => updateLinkDistance(e.target.value));
+    document.getElementById('chargeForce').addEventListener('input', (e) => updateCharge(e.target.value));
+
+    // Setări inițiale (se aplică după ce se încarcă graful)
+    setTimeout(() => {
+        Graph.d3Force('link').distance(40);
+        Graph.d3Force('charge').strength(-20);
+    }, 500);
+
+  </script>
+</body>
+</html>
